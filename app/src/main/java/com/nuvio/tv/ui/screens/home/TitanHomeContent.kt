@@ -55,7 +55,9 @@ import com.nuvio.tv.domain.model.MetaPreview
  */
 
 private val TitanGreen = Color(0xFF46D369)
-private val TitanRed = Color(0xFFE50914)
+private val TitanRed = Color(0xFF3B82FF)
+private val TitanBlue = Color(0xFF3B82FF)
+private val TitanViolet = Color(0xFF6D5CFF)
 
 private data class TitanCard(
     val key: String,
@@ -218,7 +220,12 @@ private fun buildTitanRows(uiState: HomeUiState): List<TitanRow> {
 fun TitanHomeContent(
     uiState: HomeUiState,
     onNavigateToDetail: (String, String, String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToSearch: () -> Unit = {},
+    onNavigateToScout: () -> Unit = {},
+    onNavigateToLibrary: () -> Unit = {},
+    onNavigateToAddons: () -> Unit = {},
+    onNavigateToProfiles: () -> Unit = {}
 ) {
     val rows = remember(uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems, uiState.continueWatchingEnabled, uiState.movieWatchedStatus, uiState.watchedMovieIds, uiState.watchedSeriesIds, uiState.homeImdbRatingsVisibility) {
         buildTitanRows(uiState)
@@ -228,7 +235,14 @@ fun TitanHomeContent(
     val listState = rememberLazyListState()
     val contentFocusRequester = LocalContentFocusRequester.current
 
-    Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
+    Box(
+        modifier = modifier.fillMaxSize().background(
+            Brush.radialGradient(
+                colors = listOf(Color(0xFF101C3A), Color(0xFF080D1B), Color(0xFF05070F)),
+                radius = 1500f
+            )
+        )
+    ) {
         // ---- Backdrop (right side) ----
         if (shown?.backdrop != null) {
             AsyncImage(
@@ -268,6 +282,13 @@ fun TitanHomeContent(
         )
 
         Column(modifier = Modifier.fillMaxSize()) {
+            TitanNavigationBar(
+                onSearch = onNavigateToSearch,
+                onScout = onNavigateToScout,
+                onLibrary = onNavigateToLibrary,
+                onAddons = onNavigateToAddons,
+                onProfiles = onNavigateToProfiles
+            )
             // ---- Info block ----
             TitanInfo(
                 card = shown,
@@ -276,8 +297,8 @@ fun TitanHomeContent(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.50f)
-                    .padding(start = 56.dp, top = 40.dp, end = 56.dp)
+                    .weight(0.42f)
+                    .padding(start = 56.dp, top = 28.dp, end = 56.dp)
             )
 
             // ---- Rows ----
@@ -285,7 +306,7 @@ fun TitanHomeContent(
                 state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.50f)
+                    .weight(0.58f)
                     .focusRequester(contentFocusRequester)
                     .focusRestorer(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -300,6 +321,58 @@ fun TitanHomeContent(
             }
         }
     }
+}
+
+
+@Composable
+private fun TitanNavigationBar(
+    onSearch: () -> Unit,
+    onScout: () -> Unit,
+    onLibrary: () -> Unit,
+    onAddons: () -> Unit,
+    onProfiles: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color(0xCC05070F))
+            .padding(horizontal = 48.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(18.dp)
+    ) {
+        Text(
+            text = "LDL FLIX",
+            color = Color(0xFF55C7FF),
+            fontSize = 23.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 3.sp
+        )
+        Spacer(modifier = Modifier.width(18.dp))
+        TitanNavAction("Início", enabled = false) {}
+        TitanNavAction("Scout") { onScout() }
+        TitanNavAction("Minha Lista") { onLibrary() }
+        Spacer(modifier = Modifier.weight(1f))
+        TitanNavAction("Buscar") { onSearch() }
+        TitanNavAction("Addons") { onAddons() }
+        TitanNavAction("Perfil") { onProfiles() }
+    }
+}
+
+@Composable
+private fun TitanNavAction(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    Text(
+        text = label,
+        color = if (enabled) Color(0xFFDCE7FF) else Color.White,
+        fontSize = 14.sp,
+        fontWeight = if (enabled) FontWeight.Medium else FontWeight.Bold,
+        modifier = Modifier
+            .background(
+                if (enabled) Color(0x223B82FF) else Color(0x446D5CFF),
+                RoundedCornerShape(22.dp)
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 9.dp)
+    )
 }
 
 @Composable
@@ -409,7 +482,7 @@ private fun TitanRowView(
         Text(
             text = row.title,
             color = Color(0xFFE5E5E5),
-            fontSize = 15.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -417,7 +490,7 @@ private fun TitanRowView(
         )
         LazyRow(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 56.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             itemsIndexed(row.cards, key = { _, card -> card.key }) { _, card ->
                 TitanPoster(card = card, onFocused = onFocused, onClick = onClick)
@@ -437,8 +510,8 @@ private fun TitanPoster(
 
     Box(
         modifier = Modifier
-            .width(104.dp)
-            .height(150.dp)
+            .width(128.dp)
+            .height(190.dp)
             .onFocusChanged {
                 hasFocus = it.isFocused
                 if (it.isFocused) onFocused(card)
