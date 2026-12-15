@@ -70,6 +70,7 @@ private data class TitanCard(
     val year: String?,
     val rating: Float?,
     val ageRating: String?,
+    val genres: List<String>,
     val extra: String?,
     val progress: Float?,
     val watched: Boolean = false
@@ -101,6 +102,7 @@ private fun MetaPreview.toTitanCard(rowKey: String, index: Int, addonBaseUrl: St
         year = releaseInfo,
         rating = imdbRating.takeIf { showImdb },
         ageRating = ageRating,
+        genres = genres,
         extra = extraText,
         progress = null
     )
@@ -127,6 +129,7 @@ private fun buildTitanRows(uiState: HomeUiState): List<TitanRow> {
                         year = item.releaseInfo,
                         rating = item.episodeImdbRating.takeIf { uiState.homeImdbRatingsVisibility.showRatings },
                         ageRating = null,
+                        genres = item.genres,
                         extra = if (p.season != null && p.episode != null) "T${p.season}:E${p.episode}" else null,
                         progress = p.progressPercentage.coerceIn(0f, 1f)
                     )
@@ -146,6 +149,7 @@ private fun buildTitanRows(uiState: HomeUiState): List<TitanRow> {
                         year = n.releaseInfo,
                         rating = n.imdbRating.takeIf { uiState.homeImdbRatingsVisibility.showRatings },
                         ageRating = null,
+                        genres = n.genres,
                         extra = "T${n.season}:E${n.episode}",
                         progress = null
                     )
@@ -267,6 +271,9 @@ fun TitanHomeContent(
             // ---- Info block ----
             TitanInfo(
                 card = shown,
+                onOpenDetails = { card ->
+                    onNavigateToDetail(card.id, card.type, card.addonBaseUrl)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.50f)
@@ -296,19 +303,31 @@ fun TitanHomeContent(
 }
 
 @Composable
-private fun TitanInfo(card: TitanCard?, modifier: Modifier = Modifier) {
+private fun TitanInfo(card: TitanCard?, onOpenDetails: (TitanCard) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.Top) {
         if (card == null) return@Column
 
-        Text(
-            text = card.name,
-            color = Color.White,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.ExtraBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(0.55f)
-        )
+        if (!card.logo.isNullOrBlank()) {
+            AsyncImage(
+                model = card.logo,
+                contentDescription = card.name,
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .width(280.dp)
+                    .height(74.dp)
+            )
+        } else {
+            Text(
+                text = card.name,
+                color = Color.White,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(0.55f)
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -340,6 +359,17 @@ private fun TitanInfo(card: TitanCard?, modifier: Modifier = Modifier) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        if (card.genres.isNotEmpty()) {
+            Text(
+                text = card.genres.take(3).joinToString("  •  "),
+                color = Color(0xFFB8B8B8),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 5.dp)
+            )
+        }
+
         if (!card.description.isNullOrBlank()) {
             Text(
                 text = card.description,
@@ -349,6 +379,21 @@ private fun TitanInfo(card: TitanCard?, modifier: Modifier = Modifier) {
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(0.42f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+        Box(
+            modifier = Modifier
+                .background(Color.White, RoundedCornerShape(4.dp))
+                .clickable { onOpenDetails(card) }
+                .padding(horizontal = 20.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = "Ver detalhes",
+                color = Color.Black,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
             )
         }
     }
