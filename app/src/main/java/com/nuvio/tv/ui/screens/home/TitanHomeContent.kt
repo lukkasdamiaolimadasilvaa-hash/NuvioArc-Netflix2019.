@@ -71,7 +71,8 @@ private data class TitanCard(
     val rating: Float?,
     val ageRating: String?,
     val extra: String?,
-    val progress: Float?
+    val progress: Float?,
+    val watched: Boolean = false
 )
 
 private data class TitanRow(
@@ -80,7 +81,7 @@ private data class TitanRow(
     val cards: List<TitanCard>
 )
 
-private fun MetaPreview.toTitanCard(rowKey: String, index: Int, addonBaseUrl: String): TitanCard {
+private fun MetaPreview.toTitanCard(rowKey: String, index: Int, addonBaseUrl: String, showImdb: Boolean): TitanCard {
     val seasons = seasonCount
     val extraText = when {
         seasons != null && seasons > 0 -> if (seasons == 1) "1 Temporada" else "$seasons Temporadas"
@@ -98,7 +99,7 @@ private fun MetaPreview.toTitanCard(rowKey: String, index: Int, addonBaseUrl: St
         logo = logo,
         description = description,
         year = releaseInfo,
-        rating = imdbRating,
+        rating = imdbRating.takeIf { showImdb },
         ageRating = ageRating,
         extra = extraText,
         progress = null
@@ -124,17 +125,35 @@ private fun buildTitanRows(uiState: HomeUiState): List<TitanRow> {
                         logo = p.logo,
                         description = item.episodeDescription,
                         year = item.releaseInfo,
-                        rating = item.episodeImdbRating,
+                        rating = item.episodeImdbRating.takeIf { uiState.homeImdbRatingsVisibility.showRatings },
                         ageRating = null,
                         extra = if (p.season != null && p.episode != null) "T${p.season}:E${p.episode}" else null,
                         progress = p.progressPercentage.coerceIn(0f, 1f)
                     )
                 }
-                else -> null
+                is ContinueWatchingItem.NextUp -> {
+                    val n = item.info
+                    TitanCard(
+                        key = "next|${n.contentId}|${n.videoId}",
+                        id = n.contentId,
+                        type = n.contentType,
+                        addonBaseUrl = "",
+                        name = n.name,
+                        poster = item.originalPoster ?: n.poster,
+                        backdrop = n.backdrop ?: n.thumbnail,
+                        logo = n.logo,
+                        description = n.episodeDescription,
+                        year = n.releaseInfo,
+                        rating = n.imdbRating.takeIf { uiState.homeImdbRatingsVisibility.showRatings },
+                        ageRating = null,
+                        extra = "T${n.season}:E${n.episode}",
+                        progress = null
+                    )
+                }
             }
         }
         if (cwCards.isNotEmpty()) {
-            rows.add(TitanRow(key = "cw", title = "Continuar assistindo para você", cards = cwCards))
+            rows.add(TitanRow(key = "cw", title = "Continuar assistindo", cards = cwCards))
         }
     }
 
@@ -143,6 +162,24 @@ private fun buildTitanRows(uiState: HomeUiState): List<TitanRow> {
     } else {
         uiState.catalogRows
     }
+    val allCatalogCards = catalogSource.flatMap { row ->
+        val rowKey = "${row.addonId}|${row.apiType}|${row.catalogId}"
+        row.items.mapIndexed { i, item ->
+            item.toTitanCard(
+                rowKey = rowKey,
+                index = i,
+                addonBaseUrl = row.addonBaseUrl,
+                showImdb = uiState.homeImdbRatingsVisibility.showRatings
+            ).copy(watched = uiState.movieWatchedStatus[homeItemStatusKey(item.id, item.apiType)] == true)
+        }
+    }
+    val watchedCards = allCatalogCards
+        .filter { it.watched }
+        .distinctBy { "${it.type}|${it.id}" }
+    if (watchedCards.isNotEmpty()) {
+        rows.add(TitanRow(key = "watched_account", title = "Assistidos da conta", cards = watchedCards))
+    }
+
     catalogSource.forEach { row ->
         if (row.items.isEmpty()) return@forEach
         val rowKey = "${row.addonId}|${row.apiType}|${row.catalogId}"
@@ -150,7 +187,14 @@ private fun buildTitanRows(uiState: HomeUiState): List<TitanRow> {
             TitanRow(
                 key = rowKey,
                 title = row.catalogName,
-                cards = row.items.mapIndexed { i, item -> item.toTitanCard(rowKey, i, row.addonBaseUrl) }
+                cards = row.items.mapIndexed { i, item ->
+                    item.toTitanCard(
+                        rowKey = rowKey,
+                        index = i,
+                        addonBaseUrl = row.addonBaseUrl,
+                        showImdb = uiState.homeImdbRatingsVisibility.showRatings
+                    ).copy(watched = uiState.movieWatchedStatus[homeItemStatusKey(item.id, item.apiType)] == true)
+                }
             )
         )
     }
@@ -361,6 +405,17 @@ private fun TitanPoster(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+        if (card.watched) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(5.dp)
+                    .background(Color(0xDD46D369), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Text(text = "✓", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         if (card.progress != null) {
             Box(
                 modifier = Modifier
