@@ -103,7 +103,12 @@ fun HomeScreen(
     onContinueWatchingStartFromBeginning: (ContinueWatchingItem) -> Unit = onContinueWatchingClick,
     onContinueWatchingPlayManually: (ContinueWatchingItem) -> Unit = onContinueWatchingClick,
     onNavigateToCatalogSeeAll: (String, String, String) -> Unit = { _, _, _ -> },
-    onNavigateToFolderDetail: (String, String) -> Unit = { _, _ -> }
+    onNavigateToFolderDetail: (String, String) -> Unit = { _, _ -> },
+    onNavigateToSearch: () -> Unit = {},
+    onNavigateToScout: () -> Unit = {},
+    onNavigateToLibrary: () -> Unit = {},
+    onNavigateToAddons: () -> Unit = {},
+    onNavigateToProfiles: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -444,7 +449,12 @@ fun HomeScreen(
 
                             HomeLayout.TITAN -> TitanHomeContent(
                                 uiState = uiState,
-                                onNavigateToDetail = onNavigateToDetailStable
+                                onNavigateToDetail = onNavigateToDetailStable,
+                                onNavigateToSearch = onNavigateToSearch,
+                                onNavigateToScout = onNavigateToScout,
+                                onNavigateToLibrary = onNavigateToLibrary,
+                                onNavigateToAddons = onNavigateToAddons,
+                                onNavigateToProfiles = onNavigateToProfiles
                             )
 
                             HomeLayout.MODERN -> ModernHomeRoute(
