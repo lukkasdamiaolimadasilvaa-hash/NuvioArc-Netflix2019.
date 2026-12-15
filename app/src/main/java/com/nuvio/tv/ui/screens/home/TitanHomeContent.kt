@@ -220,7 +220,7 @@ fun TitanHomeContent(
     onNavigateToDetail: (String, String, String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val rows = remember(uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems, uiState.continueWatchingEnabled, uiState.movieWatchedStatus, uiState.homeImdbRatingsVisibility) {
+    val rows = remember(uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems, uiState.continueWatchingEnabled, uiState.movieWatchedStatus, uiState.watchedMovieIds, uiState.watchedSeriesIds, uiState.homeImdbRatingsVisibility) {
         buildTitanRows(uiState)
     }
     var focusedCard by remember { mutableStateOf<TitanCard?>(null) }
