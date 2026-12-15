@@ -170,7 +170,11 @@ private fun buildTitanRows(uiState: HomeUiState): List<TitanRow> {
                 index = i,
                 addonBaseUrl = row.addonBaseUrl,
                 showImdb = uiState.homeImdbRatingsVisibility.showRatings
-            ).copy(watched = uiState.movieWatchedStatus[homeItemStatusKey(item.id, item.apiType)] == true)
+            ).copy(watched = when {
+                item.apiType.equals("movie", ignoreCase = true) -> item.id in uiState.watchedMovieIds
+                item.apiType.equals("series", ignoreCase = true) || item.apiType.equals("tv", ignoreCase = true) || item.apiType.equals("anime", ignoreCase = true) -> item.id in uiState.watchedSeriesIds
+                else -> false
+            })
         }
     }
     val watchedCards = allCatalogCards
@@ -193,7 +197,11 @@ private fun buildTitanRows(uiState: HomeUiState): List<TitanRow> {
                         index = i,
                         addonBaseUrl = row.addonBaseUrl,
                         showImdb = uiState.homeImdbRatingsVisibility.showRatings
-                    ).copy(watched = uiState.movieWatchedStatus[homeItemStatusKey(item.id, item.apiType)] == true)
+                    ).copy(watched = when {
+                item.apiType.equals("movie", ignoreCase = true) -> item.id in uiState.watchedMovieIds
+                item.apiType.equals("series", ignoreCase = true) || item.apiType.equals("tv", ignoreCase = true) || item.apiType.equals("anime", ignoreCase = true) -> item.id in uiState.watchedSeriesIds
+                else -> false
+            })
                 }
             )
         )
