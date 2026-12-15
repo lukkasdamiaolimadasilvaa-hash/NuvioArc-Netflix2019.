@@ -230,6 +230,19 @@ fun TitanHomeContent(
     val rows = remember(uiState.homeRows, uiState.catalogRows, uiState.continueWatchingItems, uiState.continueWatchingEnabled, uiState.movieWatchedStatus, uiState.watchedMovieIds, uiState.watchedSeriesIds, uiState.homeImdbRatingsVisibility) {
         buildTitanRows(uiState)
     }
+    val genres = remember(rows) {
+        rows.flatMap { row -> row.cards.flatMap { it.genres } }
+            .filter(String::isNotBlank)
+            .distinct()
+            .sorted()
+    }
+    var selectedGenre by remember { mutableStateOf("Todos") }
+    val visibleRows = remember(rows, selectedGenre) {
+        if (selectedGenre == "Todos") rows else rows.mapNotNull { row ->
+            row.copy(cards = row.cards.filter { selectedGenre in it.genres })
+                .takeIf { it.cards.isNotEmpty() }
+        }
+    }
     var focusedCard by remember { mutableStateOf<TitanCard?>(null) }
     val shown = focusedCard ?: rows.firstOrNull()?.cards?.firstOrNull()
     val listState = rememberLazyListState()
@@ -311,7 +324,14 @@ fun TitanHomeContent(
                     .focusRestorer(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                itemsIndexed(rows, key = { _, row -> row.key }) { _, row ->
+                item(key = "titan_genres") {
+                    TitanGenreBar(
+                        genres = genres,
+                        selected = selectedGenre,
+                        onSelect = { selectedGenre = it }
+                    )
+                }
+                itemsIndexed(visibleRows, key = { _, row -> row.key }) { _, row ->
                     TitanRowView(
                         row = row,
                         onFocused = { focusedCard = it },
@@ -470,6 +490,45 @@ private fun TitanInfo(card: TitanCard?, onOpenDetails: (TitanCard) -> Unit, modi
             )
         }
     }
+}
+
+
+@Composable
+private fun TitanGenreBar(
+    genres: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit
+) {
+    LazyRow(
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 48.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item(key = "all_genres") {
+            TitanGenreChip("Tudo", selected == "Todos") { onSelect("Todos") }
+        }
+        itemsIndexed(genres, key = { _, genre -> genre }) { _, genre ->
+            TitanGenreChip(genre, selected == genre) { onSelect(genre) }
+        }
+    }
+}
+
+@Composable
+private fun TitanGenreChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text = label,
+        color = Color.White,
+        fontSize = 13.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+        modifier = Modifier
+            .background(
+                if (selected) Brush.horizontalGradient(listOf(TitanBlue, TitanViolet)) else Brush.horizontalGradient(
+                    listOf(Color(0x332E3B5D), Color(0x332E3B5D))
+                ),
+                RoundedCornerShape(22.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp)
+    )
 }
 
 @Composable
