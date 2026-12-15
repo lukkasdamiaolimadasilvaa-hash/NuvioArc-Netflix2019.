@@ -48,6 +48,9 @@ internal class HomeWatchedTitlesState {
 }
 
 internal fun HomeViewModel.observeWatchedTitlesPipeline() {
+    // Titan's account shelf needs the real watched history even when the optional
+    // hide-watched filter is disabled. The observer is profile-scoped by the repositories.
+    startWatchedIdsObserver()
     viewModelScope.launch {
         layoutPreferenceDataStore.watchedTitlesMode
             .distinctUntilChanged()
@@ -58,9 +61,7 @@ internal fun HomeViewModel.observeWatchedTitlesPipeline() {
                     watchedTitles.filter.value = HomeWatchedFilter(mode, keptIds)
                     if (watchedTitles.idsJob?.isActive != true) startWatchedIdsObserver()
                 } else {
-                    watchedTitles.idsJob?.cancel()
-                    watchedTitles.idsJob = null
-                    watchedTitles.filter.value = HomeWatchedFilter(mode)
+                    watchedTitles.filter.value = HomeWatchedFilter(mode, watchedTitles.filter.value?.ids)
                 }
                 _uiState.update { state ->
                     if (state.watchedTitlesMode == mode) state else state.copy(watchedTitlesMode = mode)
@@ -74,7 +75,7 @@ internal fun HomeViewModel.observeWatchedTitlesPipeline() {
     }
 }
 
-/** Reads the lists only while a switch is on, so people who don't use them pay nothing. */
+/** Keeps active-profile watched IDs available for the Titan "Assistidos" shelf and optional row filters. */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal fun HomeViewModel.observeListedTitlesPipeline() {
     viewModelScope.launch {
@@ -149,6 +150,10 @@ private fun HomeViewModel.startWatchedIdsObserver() {
             .collect { ids ->
                 watchedTitles.filter.update { current ->
                     if (current?.mode == WatchedTitlesMode.HIDE) current.copy(ids = ids) else current
+                }
+                _uiState.update { state ->
+                    if (state.watchedMovieIds == ids.movieIds && state.watchedSeriesIds == ids.seriesIds) state
+                    else state.copy(watchedMovieIds = ids.movieIds, watchedSeriesIds = ids.seriesIds)
                 }
                 scheduleWatchedRowsUpdate()
             }

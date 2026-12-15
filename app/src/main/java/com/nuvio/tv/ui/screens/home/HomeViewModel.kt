@@ -659,7 +659,7 @@ class HomeViewModel @Inject constructor(
                     watchedSeriesStateHolder.loadFromDisk(profileId = newId)
                     _movieWatchedStatus.value = emptyMap()
                     _pendingWatchedBatch.value = emptyMap()
-                    _uiState.update { it.copy(movieWatchedStatus = emptyMap()) }
+                    _uiState.update { it.copy(movieWatchedStatus = emptyMap(), watchedMovieIds = emptySet(), watchedSeriesIds = emptySet()) }
                 }
             }
         }

@@ -291,6 +291,11 @@ private fun PlaybackNavHost(
                 onNavigateToCatalogSeeAll = { catalogId, addonId, type ->
                     navController.navigate(Screen.CatalogSeeAll.createRoute(catalogId, addonId, type))
                 },
+                onNavigateToSearch = { navController.navigate(Screen.Search.route) },
+                onNavigateToScout = { navController.navigate(Screen.Scout.route) },
+                onNavigateToLibrary = { navController.navigate(Screen.Library.route) },
+                onNavigateToAddons = { navController.navigate(Screen.AddonManager.route) },
+                onNavigateToProfiles = { navController.navigate(Screen.ManageProfiles.route) },
                 onNavigateToFolderDetail = { collectionId, folderId ->
                     val scoutTile = collectionId == com.nuvio.tv.core.scout.ScoutCatalogProvider.TILES_COLLECTION_ID
                     val surprise = if (scoutTile && folderId == com.nuvio.tv.core.scout.ScoutCatalogProvider.FOLDER_SURPRISE) scoutNav.surprisePick() else null
