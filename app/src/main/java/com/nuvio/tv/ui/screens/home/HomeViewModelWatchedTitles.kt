@@ -150,6 +150,10 @@ private fun HomeViewModel.startWatchedIdsObserver() {
                 watchedTitles.filter.update { current ->
                     if (current?.mode == WatchedTitlesMode.HIDE) current.copy(ids = ids) else current
                 }
+                _uiState.update { state ->
+                    if (state.watchedMovieIds == ids.movieIds && state.watchedSeriesIds == ids.seriesIds) state
+                    else state.copy(watchedMovieIds = ids.movieIds, watchedSeriesIds = ids.seriesIds)
+                }
                 scheduleWatchedRowsUpdate()
             }
     }
