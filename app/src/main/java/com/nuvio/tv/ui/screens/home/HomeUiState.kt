@@ -59,6 +59,9 @@ data class HomeUiState(
     val libraryListTabs: List<LibraryListTab> = emptyList(),
     val posterLibraryMembership: Map<String, Boolean> = emptyMap(),
     val movieWatchedStatus: Map<String, Boolean> = emptyMap(),
+    /** Watched IDs resolved from the active profile's playback/tracker history. */
+    val watchedMovieIds: Set<String> = emptySet(),
+    val watchedSeriesIds: Set<String> = emptySet(),
     val posterLibraryPending: Set<String> = emptySet(),
     val movieWatchedPending: Set<String> = emptySet(),
     val showPosterListPicker: Boolean = false,
